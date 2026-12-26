@@ -58,7 +58,10 @@ class UnscoredDestination extends Error {
 class TestkitFixtureOracle implements RiskOracle {
   private readonly stub = new StubOracle()
 
-  async getScore(destination: string): Promise<number> {
+  async getScore(
+    destination: string,
+    options?: { timeoutMs?: number; signal?: AbortSignal; bypassCache?: boolean },
+  ): Promise<number> {
     const score = await this.stub.getScore(destination)
     if (score === STUB_ORACLE_UNKNOWN_SCORE) throw new UnscoredDestination()
     return score
