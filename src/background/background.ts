@@ -26,6 +26,7 @@ import type {
 import type { AggregatedReview } from '../review/model'
 import { recordDecision } from '../lib/history'
 import { tierForScore, tierInfoFor } from '../lib/tiers'
+import { normalizeOrigin, withOriginFindings } from '../review/origin'
 import { displayTier } from '../review/policy'
 import {
   isRuntimeAwaitOutcomeMessage,
@@ -70,6 +71,7 @@ const MAX_PENDING_HANDSHAKES = 100
 interface PendingSignEntry {
   record: PendingRequestRecord
   review?: AggregatedReview
+  origin?: string
   resolvers: Array<(outcome: Outcome) => void>
 }
 
@@ -173,14 +175,7 @@ function senderLocation(sender: chrome.runtime.MessageSender): {
 }
 
 function senderOrigin(sender: chrome.runtime.MessageSender): string | null {
-  const candidate = sender.url ?? sender.tab?.url
-  if (!candidate) return null
-  try {
-    const parsed = new URL(candidate)
-    return parsed.origin === 'null' ? null : parsed.origin
-  } catch {
-    return null
-  }
+  return normalizeOrigin(sender.origin ?? sender.url ?? sender.tab?.url)
 }
 
 function permissionPatternForOrigin(origin: string): string | null {
@@ -584,16 +579,22 @@ function handleSignRequest(
         return
       }
 
+      const requestOrigin = senderOrigin(sender) ?? undefined
+      const reviewWithOrigin = withOriginFindings(review, requestOrigin)
+
       transitionPendingRequest(requestId, 'assessing')
       const withDigest = transitionPendingRequest(requestId, 'awaiting_review', {
-        xdrDigest: review.review.xdrDigest,
+        xdrDigest: reviewWithOrigin.review.xdrDigest,
       })
       if (!withDigest) return // already settled (e.g. tab closed/navigated while decoding)
 
       const entry = pendingSignRequests.get(requestId)
-      if (entry) entry.review = review
+      if (entry) {
+        entry.review = reviewWithOrigin
+        entry.origin = requestOrigin
+      }
 
-      const tierInfo = tierInfoFor(displayTier(review))
+      const tierInfo = tierInfoFor(displayTier(reviewWithOrigin))
       chrome.action.setBadgeText({ text: '!' })
       chrome.action.setBadgeBackgroundColor({ color: tierInfo.colour })
 
@@ -660,7 +661,12 @@ function handleGetReview(
       sendResponse({ type: 'REVIEW_DATA', requestId: message.requestId })
       return
     }
-    sendResponse({ type: 'REVIEW_DATA', requestId: message.requestId, review: entry.review })
+    sendResponse({
+      type: 'REVIEW_DATA',
+      requestId: message.requestId,
+      review: entry.review,
+      ...(entry.origin ? { origin: entry.origin } : {}),
+    })
   })
 }
 

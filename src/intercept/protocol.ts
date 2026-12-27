@@ -127,6 +127,7 @@ export interface RuntimeReviewResponseMessage {
   type: 'REVIEW_DATA'
   requestId: string
   review?: import('../review/model').AggregatedReview
+  origin?: string
 }
 
 export interface RuntimeSignRequestInfo {

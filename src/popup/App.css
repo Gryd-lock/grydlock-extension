@@ -33,6 +33,48 @@ body {
   margin: 0 0 8px;
 }
 
+.request-origin {
+  margin: 0 0 10px;
+  padding: 6px 8px;
+  border: 1px solid var(--popup-border);
+  border-radius: 4px;
+  font-size: 12px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.request-origin-insecure {
+  border-left: 3px solid var(--tier-accent);
+}
+
+.request-origin-label,
+.request-origin-muted {
+  color: var(--popup-muted);
+}
+
+.request-origin-value {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 4px;
+}
+
+.request-origin-domain {
+  color: var(--popup-text);
+  font-weight: 700;
+}
+
+.request-origin-badge {
+  display: inline-block;
+  margin-left: 2px;
+  padding: 0 4px;
+  border: 1px solid var(--popup-border);
+  border-radius: 3px;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--popup-text);
+}
+
 .protection-status {
   --tier-accent-light: #546e7a;
   --tier-accent-dark: #b0bec5;

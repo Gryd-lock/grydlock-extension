@@ -254,6 +254,7 @@ test.describe('Freighter signTransaction interception', () => {
     const responsePromise = submitTransaction(harness!.page, buildSemanticReviewXdr())
     const popup = await popupPromise
 
+    await expect(popup.getByLabel('Requesting site origin')).toContainText(server!.url)
     await expect(popup.locator('.review-summary p').filter({ hasText: 'Network:' })).toContainText(
       Networks.TESTNET,
     )

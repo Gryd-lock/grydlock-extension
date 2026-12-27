@@ -202,4 +202,75 @@ describe('TierWarning transaction review accessibility', () => {
     expect(screen.getByRole('dialog')).toContainElement(document.activeElement as HTMLElement)
     expect((await axe(container)).violations).toEqual([])
   })
+
+  it('renders the requesting origin prominently with registrable domain emphasized and punycode for IDN', async () => {
+    const review = {
+      severity: 'info' as const,
+      evidence: [],
+      findings: [],
+      review: {
+        schemaVersion: 1 as const,
+        policyVersion: 1 as const,
+        networkPassphrase: 'Test SDF Network ; September 2015',
+        xdrDigest: 'b'.repeat(64),
+        envelope: { type: 'transaction' as const, source: 'GINNER', operationCount: 1 },
+        operations: [],
+        findings: [],
+      },
+    }
+    const { container } = render(
+      <TierWarning
+        tier={tierForScore(10)}
+        review={review}
+        origin="https://app.bücher.example:8443/sign?secret=1"
+        onCancel={() => {}}
+        onProceed={() => {}}
+      />,
+    )
+    const originBanner = screen.getByLabelText('Requesting site origin')
+    expect(originBanner).toHaveTextContent('https://app.xn--bcher-kva.example:8443')
+    expect(originBanner.querySelector('strong')).toHaveTextContent('xn--bcher-kva.example')
+    expect(originBanner).toHaveTextContent(/IDN \(punycode\)/i)
+    expect((await axe(container)).violations).toEqual([])
+  })
+
+  it('flags non-HTTPS non-localhost origins and handles missing origins safely', () => {
+    const review = {
+      severity: 'warning' as const,
+      evidence: [],
+      findings: [
+        {
+          code: 'insecure-origin',
+          severity: 'warning' as const,
+          title: 'Insecure connection',
+          detail: 'This request came from http://stellar-airdrop.example, which does not use HTTPS.',
+        },
+      ],
+      review: {
+        schemaVersion: 1 as const,
+        policyVersion: 1 as const,
+        networkPassphrase: 'Test SDF Network ; September 2015',
+        xdrDigest: 'c'.repeat(64),
+        envelope: { type: 'transaction' as const, source: 'GINNER', operationCount: 1 },
+        operations: [],
+        findings: [],
+      },
+    }
+    const { rerender } = render(
+      <TierWarning
+        tier={tierForScore(35)}
+        review={review}
+        origin="http://stellar-airdrop.example"
+        onCancel={() => {}}
+        onProceed={() => {}}
+      />,
+    )
+    expect(screen.getByLabelText('Requesting site origin')).toHaveTextContent(/insecure connection/i)
+    expect(screen.getByRole('alert')).toHaveTextContent(/insecure connection/i)
+
+    rerender(
+      <TierWarning tier={tierForScore(35)} review={review} onCancel={() => {}} onProceed={() => {}} />,
+    )
+    expect(screen.getByLabelText('Requesting site origin')).toHaveTextContent(/unknown origin/i)
+  })
 })
