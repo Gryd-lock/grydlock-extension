@@ -31,7 +31,7 @@ export default function TrustedAddressesManager({ onClose }: TrustedAddressesMan
           <ul>
             {addresses.map((addr) => (
               <li key={addr} style={listItemStyle}>
-                <span>{addr}</span>
+                <span style={addressStyle}>{addr}</span>
                 <button onClick={() => handleRemove(addr)} style={removeBtnStyle}>
                   Remove
                 </button>
@@ -49,6 +49,8 @@ export default function TrustedAddressesManager({ onClose }: TrustedAddressesMan
 const modalStyle: CSSProperties = {
   position: 'fixed',
   inset: 0,
+  padding: '0.5rem',
+  boxSizing: 'border-box',
   backgroundColor: 'rgba(0,0,0,0.5)',
   display: 'flex',
   alignItems: 'center',
@@ -58,21 +60,32 @@ const modalStyle: CSSProperties = {
 
 const contentStyle: CSSProperties = {
   background: 'var(--tier-accent-light, #fff)',
+  boxSizing: 'border-box',
   padding: '1rem',
   borderRadius: '8px',
-  minWidth: '300px',
+  width: 'min(360px, 100%)',
+  maxWidth: '100%',
   maxHeight: '80vh',
   overflowY: 'auto',
 };
 
 const listItemStyle: CSSProperties = {
   display: 'flex',
+  flexWrap: 'wrap',
   justifyContent: 'space-between',
   alignItems: 'center',
+  gap: '0.5rem',
   marginBottom: '0.5rem',
 };
 
+const addressStyle: CSSProperties = {
+  minWidth: 0,
+  flex: '1 1 auto',
+  overflowWrap: 'anywhere',
+};
+
 const removeBtnStyle: CSSProperties = {
+  flexShrink: 0,
   background: '#e53935',
   color: '#fff',
   border: 'none',

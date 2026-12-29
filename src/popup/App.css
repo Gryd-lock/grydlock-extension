@@ -22,10 +22,12 @@ body {
 
 .popup {
   width: 280px;
+  max-width: calc(100% - 32px);
   padding: 16px;
   background: var(--popup-surface);
   color: var(--popup-text);
   border-top: 4px solid var(--tier-accent);
+  overflow-wrap: anywhere;
 }
 
 .popup h1 {
@@ -53,6 +55,18 @@ body {
   color: var(--popup-muted);
   word-break: break-all;
   margin: 0 0 8px;
+}
+
+.destinations,
+.evidence {
+  padding-left: 18px;
+}
+
+.destinations li,
+.evidence li,
+.critical-findings li,
+.operations li {
+  overflow-wrap: anywhere;
 }
 
 .score {
@@ -83,7 +97,7 @@ body {
 
 .review-summary p { overflow-wrap: anywhere; }
 .review-summary h2 { font-size: 13px; margin: 10px 0 4px; }
-.digest { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; }
+.digest { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; overflow-wrap: anywhere; }
 .critical-findings, .incomplete { border-left: 3px solid var(--tier-accent); padding-left: 8px; }
 .operations { padding-left: 20px; }
 .operations details { margin: 6px 0; }
@@ -97,16 +111,24 @@ body {
   border-radius: 6px;
   background: #f7f7f7;
   font-size: 12px;
+  overflow-wrap: anywhere;
 }
 
 .confirmation-check {
   display: flex;
   gap: 8px;
   align-items: flex-start;
+  min-width: 0;
 }
 
 .confirmation-check input {
+  flex-shrink: 0;
   margin-top: 2px;
+}
+
+.confirmation-check span {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .confirmation-input {
@@ -121,6 +143,7 @@ body {
 
 .actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
@@ -133,6 +156,8 @@ body {
 
 .actions button {
   flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .cancel {
@@ -159,6 +184,7 @@ body {
 
 .dev-slider input {
   width: 100%;
+  box-sizing: border-box;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -177,5 +203,15 @@ body {
 
   .popup {
     --tier-accent: var(--tier-accent-dark);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
   }
 }

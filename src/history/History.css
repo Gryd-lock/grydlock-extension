@@ -4,9 +4,11 @@ body {
 }
 
 .history {
+  box-sizing: border-box;
   max-width: 900px;
   margin: 0 auto;
   padding: 24px 16px;
+  overflow-wrap: anywhere;
 }
 
 .history h1 {
@@ -33,6 +35,19 @@ body {
   margin-bottom: 12px;
 }
 
+.history button {
+  max-width: 100%;
+}
+
+.history section button {
+  margin: 0 8px 8px 0;
+}
+
+.history-table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
 .history table {
   width: 100%;
   border-collapse: collapse;
@@ -57,6 +72,8 @@ body {
 }
 
 .oracle-settings fieldset {
+  min-width: 0;
+  box-sizing: border-box;
   border: 1px solid #ccc;
   border-radius: 4px;
   margin: 0 0 12px;
@@ -71,6 +88,7 @@ body {
 
 .oracle-settings .soroban-fields input {
   display: block;
+  box-sizing: border-box;
   width: 100%;
   max-width: 560px;
   font-family: ui-monospace, monospace;
@@ -78,4 +96,52 @@ body {
 
 .oracle-settings .error {
   color: #c62828;
+}
+
+@media (max-width: 640px) {
+  .history table,
+  .history tbody,
+  .history tr,
+  .history td {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .history thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .history tr {
+    padding: 8px 0;
+    border-bottom: 1px solid #ccc;
+  }
+
+  .history td {
+    border-bottom: none;
+    padding: 2px 0;
+    overflow-wrap: anywhere;
+  }
+
+  .history td::before {
+    content: attr(data-label) ': ';
+    font-weight: 600;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
 }

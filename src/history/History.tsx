@@ -89,35 +89,41 @@ export default function History() {
             <button className="clear" onClick={onClear}>
               Clear history
             </button>
-            <table>
-              <thead>
-                <tr>
-                  <th>When</th>
-                  <th>Destination</th>
-                  <th>Asset</th>
-                  <th>Score</th>
-                  <th>Tier</th>
-                  <th>Decision</th>
-                </tr>
-              </thead>
-              <tbody>
-                {state.entries.map((entry, i) => {
-                  const tier = tierForScore(entry.score)
-                  return (
-                    <tr key={`${entry.timestamp}-${i}`}>
-                      <td>{new Date(entry.timestamp).toLocaleString()}</td>
-                      <td className="destination">{entry.destination}</td>
-                      <td>{entry.asset ?? '—'}</td>
-                      <td>{entry.score}</td>
-                      <td style={{ color: tier.colour }}>
-                        <span aria-hidden="true">{tier.icon}</span> {tier.label}
-                      </td>
-                      <td>{entry.decision === 'proceed' ? 'Proceeded' : 'Cancelled'}</td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
+            <div className="history-table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>When</th>
+                    <th>Destination</th>
+                    <th>Asset</th>
+                    <th>Score</th>
+                    <th>Tier</th>
+                    <th>Decision</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {state.entries.map((entry, i) => {
+                    const tier = tierForScore(entry.score)
+                    return (
+                      <tr key={`${entry.timestamp}-${i}`}>
+                        <td data-label="When">{new Date(entry.timestamp).toLocaleString()}</td>
+                        <td data-label="Destination" className="destination">
+                          {entry.destination}
+                        </td>
+                        <td data-label="Asset">{entry.asset ?? '—'}</td>
+                        <td data-label="Score">{entry.score}</td>
+                        <td data-label="Tier" style={{ color: tier.colour }}>
+                          <span aria-hidden="true">{tier.icon}</span> {tier.label}
+                        </td>
+                        <td data-label="Decision">
+                          {entry.decision === 'proceed' ? 'Proceeded' : 'Cancelled'}
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
           </>
         ))}
     </div>
