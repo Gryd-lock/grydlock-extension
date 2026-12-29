@@ -16,7 +16,8 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const extensionPath = path.resolve(__dirname, '../dist')
 const MAINNET = 'Public Global Stellar Network ; September 2015'
 
-type Fixture = 'payment' | 'path_payment' | 'fee_bump_payment'
+type Fixture =
+  'change_trust' | 'clean_payment_xlm' | 'payment' | 'path_payment' | 'fee_bump_payment'
 type Outcome =
   | { fixture: string; outcome: 'forwarded-to-wallet'; signedTransaction: string }
   | { fixture: string; outcome: 'rejected'; code: number }
@@ -30,7 +31,8 @@ test.beforeEach(async () => {
   server = await startDemoServer({ port: 0 })
   const userDataDir = await mkdtemp(path.join(tmpdir(), 'grydlock-e2e-fixtures-'))
   context = await chromium.launchPersistentContext(userDataDir, {
-    headless: false,
+    executablePath: process.env.CHROMIUM_PATH,
+    headless: process.env.HEADLESS === '1',
     args: [
       `--disable-extensions-except=${extensionPath}`,
       `--load-extension=${extensionPath}`,
@@ -130,7 +132,11 @@ test.describe('testkit fixtures score source', () => {
     await clickAndClose(review, review.getByRole('button', { name: 'Cancel' }))
 
     // -4 is Freighter's user-rejection code; the stand-in wallet never saw the request.
-    await expect(outcome).resolves.toEqual({ fixture: 'path_payment', outcome: 'rejected', code: -4 })
+    await expect(outcome).resolves.toEqual({
+      fixture: 'path_payment',
+      outcome: 'rejected',
+      code: -4,
+    })
   })
 
   test('fee-bump envelope is scored on the inner payment destination', async () => {
@@ -155,3 +161,43 @@ test.describe('testkit fixtures score source', () => {
     await expect(outcome).resolves.toMatchObject({ outcome: 'rejected' })
   })
 })
+
+test('reference contract returns a synthetic High score over live RPC', async () => {
+  test.skip(process.env.GRYDLOCK_LIVE_TESTNET !== '1', 'Requires Stellar testnet')
+  const options = await context.newPage()
+  await options.goto(`${extensionOrigin}/src/history/index.html`)
+  await options.getByLabel(/Soroban oracle/i).check()
+  await options.getByRole('button', { name: 'Use Stellar testnet demo' }).click()
+  await options.getByRole('button', { name: 'Save' }).click()
+  await expect(options.getByRole('status').filter({ hasText: /saved/i })).toBeVisible()
+  await options.close()
+  const { popup, outcome } = send('payment')
+  const review = await popup
+  await expect(review.getByRole('heading', { name: 'High risk' })).toBeVisible({ timeout: 10000 })
+  await expect(review.getByLabel('Destination assessment')).toContainText(
+    'Score 55 / 100 (Soroban oracle)',
+  )
+  await expect(review.getByText(/fixed synthetic scores/)).toBeVisible()
+  if (process.env.REVIEW_SCREENSHOT)
+    await review.screenshot({ path: process.env.REVIEW_SCREENSHOT, fullPage: true })
+  await clickAndClose(review, review.getByRole('button', { name: 'Cancel' }))
+  await expect(outcome).resolves.toMatchObject({ outcome: 'rejected' })
+})
+
+for (const [fixture, fixtures, tier] of [
+  ['clean_payment_xlm', true, 'Low'],
+  ['change_trust', false, 'Elevated'],
+  ['change_trust', true, 'Critical'],
+] as const) {
+  test(`${fixture} with fixtures=${fixtures} shows ${tier}`, async () => {
+    if (fixtures) await chooseScoreSource(/Testkit fixtures/i)
+    const { popup, outcome } = send(fixture)
+    const review = await popup
+    await expect(review.getByRole('heading', { name: tier + ' risk' })).toBeVisible()
+    if (fixtures && fixture === 'change_trust') {
+      await expect(review.getByLabel('Destination assessment')).toContainText('Score 97 / 100')
+    }
+    await clickAndClose(review, review.getByRole('button', { name: 'Cancel' }))
+    await expect(outcome).resolves.toMatchObject({ outcome: 'rejected' })
+  })
+}

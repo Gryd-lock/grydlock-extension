@@ -281,3 +281,23 @@ describe('transaction review schema', () => {
     )
   })
 })
+
+describe('offline asset identity checks', () => {
+  const circle = 'GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN'
+  it.each([
+    ['XLM', ISSUER, Networks.TESTNET, true],
+    ['usdc', ISSUER, Networks.PUBLIC, true],
+    ['USDC', ISSUER, Networks.PUBLIC, true],
+    ['USDC', ISSUER, Networks.TESTNET, false],
+    ['USDC', circle, Networks.PUBLIC, false],
+  ] as const)('checks %s issued by %s on %s', (code, issuer, network, mismatch) => {
+    const asset = new Asset(code, issuer)
+    const review = extractTransactionReview(xdr([
+      Operation.changeTrust({asset}),
+      Operation.payment({asset, amount: '1', destination: DESTINATION}),
+    ], undefined, network), network)!
+    const flagged = review.findings.filter(f => f.code === 'asset-identity-mismatch')
+    expect(flagged.map(f => f.operationIndex)).toEqual(mismatch ? [0,1] : [])
+    if (mismatch) expect(aggregateReview(review, []).severity).toBe('high')
+  })
+})

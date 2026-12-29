@@ -8,7 +8,7 @@ export const REVIEW_POLICY_VERSION = 1 as const
 
 export type Coverage = 'understood' | 'partial' | 'opaque'
 export type ReviewSeverity = 'info' | 'warning' | 'high' | 'critical'
-export type TargetType = 'account' | 'contract' | 'claimable-balance' | 'liquidity-pool'
+export type TargetType = 'asset' | 'account' | 'contract' | 'claimable-balance' | 'liquidity-pool'
 
 export interface ReviewTarget {
   type: TargetType

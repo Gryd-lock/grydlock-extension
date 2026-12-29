@@ -1,3 +1,4 @@
+import { assetIdentityFindings } from './assetIdentity'
 import { FeeBumpTransaction, TransactionBuilder } from '@stellar/stellar-sdk'
 import type { Asset, OperationRecord, Transaction } from '@stellar/stellar-sdk'
 import { extractOperationSemantics } from './sorobanSemantics'
@@ -196,7 +197,16 @@ function reviewOperation(
       for (const [key, value] of entries) operation.facts.push(fact(key, typeof value === 'object' ? JSON.stringify(value) : value))
       operation.findings.push({ code: 'authority-change', severity: 'high', operationIndex: index, title: 'Account authority change', detail: 'Signer, threshold, flag, or account-option changes can alter future authorization.' }); break
     }
-    case 'changeTrust': operation.summary = 'Change trustline'; operation.facts.push(fact('Asset or pool', assetFromUnknown(raw.line)), fact('Limit', raw.limit)); partial(); break
+    case 'changeTrust': {
+      operation.summary = 'Change trustline'
+      const identity = assetFromUnknown(raw.line)
+      operation.facts.push(fact('Asset or pool', identity), fact('Limit', raw.limit))
+      if ('isNative' in raw.line && !raw.line.isNative()) {
+        operation.targets.push({type:'asset',value:identity})
+      }
+      partial()
+      break
+    }
     case 'allowTrust': operation.summary = 'Set trust authorization'; operation.targets.push(account(raw.trustor)); operation.facts.push(fact('Trustor', raw.trustor), fact('Asset code', raw.assetCode), fact('Authorization', raw.authorize)); operation.findings.push({ code: 'trust-authorization-change', severity: 'high', operationIndex: index, title: 'Trust authorization changed', detail: 'This changes whether another account can hold or trade an issued asset.' }); break
     case 'accountMerge': operation.summary = 'Merge account'; operation.targets.push(account(raw.destination)); operation.facts.push(fact('Destination', raw.destination)); operation.findings.push({ code: 'account-merge', severity: 'critical', operationIndex: index, title: 'Account merge', detail: 'The source account balance is transferred and the account is removed if the operation succeeds.' }); break
     case 'inflation': operation.summary = 'Inflation'; partial(); break
@@ -227,6 +237,7 @@ function reviewOperation(
       operation.findings.push({ code: 'unsupported-operation', severity: 'warning', operationIndex: index, title: 'Unsupported operation', detail: 'This SDK operation is retained as opaque and cannot be treated as safe.' })
     }
   }
+  operation.findings.push(...assetIdentityFindings(raw, networkPassphrase, index))
   if (operation.facts.length > MAX_FACTS_PER_OPERATION) {
     operation.facts = operation.facts.slice(0, MAX_FACTS_PER_OPERATION)
     if (operation.coverage !== 'opaque') operation.coverage = 'partial'
@@ -284,7 +295,7 @@ export function extractTransactionReview(xdr: string, networkPassphrase?: string
 export function scoreableTargets(review: TransactionReview): ReviewTarget[] {
   const seen = new Set<string>()
   return review.operations.flatMap((operation) => operation.targets).filter((target) => {
-    if (target.type !== 'account') return false
+    if (target.type !== 'account' && target.type !== 'asset') return false
     const key = `${target.networkPassphrase}:${target.type}:${target.value}`
     if (seen.has(key)) return false
     seen.add(key); return true

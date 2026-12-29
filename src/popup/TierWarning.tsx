@@ -147,6 +147,9 @@ export default function TierWarning({
       </h1>
       {review && (
         <section className="review-summary" aria-label="Transaction review summary">
+          {review.oracleSource === 'soroban' && review.review.networkPassphrase === 'Test SDF Network ; September 2015' && (
+            <p role="note">Testnet only. The reference contract uses fixed synthetic scores, not real fraud intelligence.</p>
+          )}
           <p><strong>Network:</strong> {review.review.networkPassphrase}</p>
           <p><strong>Envelope:</strong> {review.review.envelope.type} · {review.review.envelope.operationCount} operations</p>
           <p className="digest"><strong>Transaction digest:</strong> {review.review.xdrDigest}</p>

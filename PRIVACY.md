@@ -38,12 +38,12 @@ You choose the score source on the extension's options page:
 | Testkit fixtures (testnet only) | None. Scores come from a bundled copy of `grydlock-testkit` |
 | Soroban oracle (experimental)   | Read-only RPC calls to the URL you enter                    |
 
-With the Soroban source selected, each signing request triggers, per account destination,
-`getNetwork`, `getLatestLedger` and `simulateTransaction` calls to the RPC URL you configured. The
+With the Soroban source selected, each signing request triggers, per scored account or issued trustline,
+network identification (cached) and `simulateTransaction` calls to the RPC URL you configured. The
 simulated transaction invokes `get_score(destination)` on the contract ID you configured, from an
 all-zero placeholder source account. It is never signed or submitted.
 
-- **What is sent**: the destination account ID, the configured contract ID, and the standard
+- **What is sent**: the destination account ID or trustline asset code and issuer, the configured contract ID, and the standard
   request metadata (IP address, user agent) that any HTTPS request reveals to the RPC operator.
 - **What is NOT sent**: no amount, source account, signatures, memo, other operations, the
   transaction you are signing, or any user identifier.

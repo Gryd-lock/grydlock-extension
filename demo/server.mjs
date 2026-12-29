@@ -17,7 +17,7 @@ const require = createRequire(import.meta.url)
 const testkitIndex = require.resolve('grydlock-testkit/transactions/index.json')
 const testkitDir = path.dirname(testkitIndex)
 
-const FIXTURES = new Set(['payment', 'path_payment', 'change_trust', 'fee_bump_payment'])
+const FIXTURES = new Set(['clean_payment_xlm', 'payment', 'path_payment', 'change_trust', 'fee_bump_payment'])
 
 async function route(url) {
   if (url === '/' || url === '/index.html') {

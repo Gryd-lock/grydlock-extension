@@ -91,7 +91,8 @@ async function startTestServer(): Promise<TestServer> {
 async function launchExtension(url: string): Promise<ExtensionHarness> {
   const userDataDir = await mkdtemp(path.join(tmpdir(), 'grydlock-e2e-'))
   const context = await chromium.launchPersistentContext(userDataDir, {
-    headless: false,
+    executablePath: process.env.CHROMIUM_PATH,
+    headless: process.env.HEADLESS === '1',
     args: [
       `--disable-extensions-except=${extensionPath}`,
       `--load-extension=${extensionPath}`,

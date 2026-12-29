@@ -1,3 +1,4 @@
+import { GRYDLOCK_TESTNET } from 'grydlock-oracle-adapter'
 import { useEffect, useId, useState, type FormEvent } from 'react'
 import {
   DEFAULT_TESTNET_RPC_URL,
@@ -88,7 +89,7 @@ export default function OracleSettingsPanel() {
           </label>
           {source === 'testkit-fixtures' && (
             <p className="privacy-note">
-              Synthetic scores for grydlock-testkit addresses. Ignored for any request that is not
+              Synthetic scores for grydlock-testkit addresses and assets. Ignored for any request that is not
               on the Stellar testnet passphrase, including mainnet.
             </p>
           )}
@@ -104,6 +105,11 @@ export default function OracleSettingsPanel() {
           </label>
           {source === 'soroban' && (
             <div className="soroban-fields">
+              <button type="button" onClick={() => {
+                setContractId(GRYDLOCK_TESTNET.contractId)
+                setRpcUrl(GRYDLOCK_TESTNET.rpcUrl)
+                setStatus(null)
+              }}>Use Stellar testnet demo</button>
               <label>
                 Contract ID
                 <input
@@ -125,9 +131,8 @@ export default function OracleSettingsPanel() {
                 />
               </label>
               <p className="privacy-note">
-                Each scored destination address is sent to this RPC node in a read-only simulation.
-                No Gryd Lock oracle contract is deployed yet; until one is, lookups report
-                &ldquo;assessment unavailable&rdquo;.
+                Each scored address or trustline asset (code and issuer) is sent to this RPC node in a read-only simulation.
+                The testnet demo returns fixed synthetic scores. It cannot identify real scams. Save to enable lookups.
               </p>
             </div>
           )}

@@ -34,6 +34,11 @@
       </thead>
       <tbody>
         <tr>
+          <td>Clean XLM payment</td>
+          <td>Unknown</td><td>Low (score 5)</td>
+          <td><button type="button" data-fixture="clean_payment_xlm">Send</button></td>
+        </tr>
+        <tr>
           <td>Payment, 50 XLM to <em>suspicious_wallet_1</em></td>
           <td>Unknown</td><td>High (score 55)</td>
           <td><button type="button" data-fixture="payment">Send</button></td>
@@ -50,10 +55,7 @@
         </tr>
         <tr>
           <td>Trustline to the <em>SCAM</em> asset</td>
-          <td colspan="2">
-            Elevated, but only for incomplete coverage. <strong>Known gap:</strong> the SCAM asset
-            itself is not checked yet
-          </td>
+          <td>Elevated (partial review)</td><td>Critical (score 97)</td>
           <td><button type="button" data-fixture="change_trust">Send</button></td>
         </tr>
       </tbody>

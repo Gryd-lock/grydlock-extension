@@ -572,8 +572,7 @@ function handleSignRequest(
         {
           oracleSource: oracleSource.kind,
           oracleRefusal: refusal,
-          // Only network-scoped account targets reach here (the review engine
-          // enforces that); the oracle receives the bare account string.
+          // Targets are accounts or exact code:issuer trustline identities.
           lookupScore: oracle ? (target) => lookupScore(oracle, target.value) : undefined,
         },
         message.networkPassphrase,

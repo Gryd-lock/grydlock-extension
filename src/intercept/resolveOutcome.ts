@@ -62,7 +62,7 @@ async function evidenceFor(
 /**
  * Builds the bounded, scored review without waiting on a user decision. A
  * malformed envelope deliberately produces `null` instead of an implicit
- * allow; opaque effects always reach the user and only account targets are
+ * allow; opaque effects always reach the user and only account and issued trustline targets are
  * eligible for destination assessment.
  *
  * Split out from resolveReviewOutcome so a caller (the background worker's

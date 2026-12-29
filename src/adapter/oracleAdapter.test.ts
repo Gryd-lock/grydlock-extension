@@ -1,12 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
-import { OracleTimeoutError, UnrecognizedDestinationError, type RiskOracle } from 'grydlock-oracle-adapter'
-import testkitScores from 'grydlock-testkit/scores.json'
 import {
-  DEFAULT_ORACLE_SOURCE,
-  STUB_ORACLE_UNKNOWN_SCORE,
-  createRiskOracle,
-  lookupScore,
-} from './oracleAdapter'
+  OracleTimeoutError,
+  UnrecognizedDestinationError,
+  type RiskOracle,
+} from 'grydlock-oracle-adapter'
+import testkitScores from 'grydlock-testkit/scores.json'
+import { DEFAULT_ORACLE_SOURCE, createRiskOracle, lookupScore } from './oracleAdapter'
 
 // From grydlock-testkit destinations.json.
 const SUSPICIOUS = 'GCRNKXJJLZNDLK2EWPX25JISTORCXCF2HYUXMYKF7XWKHMEOHCXVGP4J' // 55
@@ -25,8 +24,14 @@ describe('oracle source', () => {
 
   it('returns the vendored testkit score for fixture destinations', async () => {
     const oracle = createRiskOracle({ kind: 'testkit-fixtures' })!
-    await expect(lookupScore(oracle, SUSPICIOUS)).resolves.toEqual({ status: 'available', score: 55 })
-    await expect(lookupScore(oracle, MALICIOUS)).resolves.toEqual({ status: 'available', score: 92 })
+    await expect(lookupScore(oracle, SUSPICIOUS)).resolves.toEqual({
+      status: 'available',
+      score: 55,
+    })
+    await expect(lookupScore(oracle, MALICIOUS)).resolves.toEqual({
+      status: 'available',
+      score: 92,
+    })
   })
 
   it('reports destinations missing from the fixtures as unscored, not as score 0', async () => {
@@ -34,10 +39,13 @@ describe('oracle source', () => {
     await expect(lookupScore(oracle, NOT_IN_FIXTURES)).resolves.toEqual({ status: 'unscored' })
   })
 
-  it('relies on no testkit fixture legitimately scoring the StubOracle default', () => {
-    // If this fails, a real fixture would be misreported as "unscored".
+  it('reads every pinned fixture and distinguishes missing entries from zero', async () => {
+    const oracle = createRiskOracle({ kind: 'testkit-fixtures' })!
     for (const [destination, score] of Object.entries(testkitScores)) {
-      expect(score, destination).not.toBe(STUB_ORACLE_UNKNOWN_SCORE)
+      await expect(lookupScore(oracle, destination)).resolves.toEqual({
+        status: 'available',
+        score,
+      })
     }
   })
 })
@@ -57,9 +65,12 @@ describe('lookupScore', () => {
     ).resolves.toEqual({ status: 'unavailable' })
   })
 
-  it.each([-1, 101, 42.5, Number.NaN])('treats out-of-contract score %s as unavailable', async (score) => {
-    await expect(lookupScore(oracleOf(vi.fn().mockResolvedValue(score)), 'G')).resolves.toEqual({
-      status: 'unavailable',
-    })
-  })
+  it.each([-1, 101, 42.5, Number.NaN])(
+    'treats out-of-contract score %s as unavailable',
+    async (score) => {
+      await expect(lookupScore(oracleOf(vi.fn().mockResolvedValue(score)), 'G')).resolves.toEqual({
+        status: 'unavailable',
+      })
+    },
+  )
 })

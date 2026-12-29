@@ -29,10 +29,27 @@ npm run demo              # local test dApp on http://127.0.0.1:5174
    rejection to the page. **Proceed** forwards the request to the wallet. The demo page simulates
    the wallet reply unless you untick that option.
 
-<!-- GIF placeholder: record steps 2–3 at 800px wide and save as docs/media/try-it.gif, then
-     replace this comment with: ![Gryd Lock warning on the demo dApp](docs/media/try-it.gif) -->
+### Check the live integration
 
-_Walkthrough GIF: not recorded yet._
+In Options select **Soroban oracle**, click **Use Stellar testnet demo**, then **Save**. Return to the local demo, send **Payment, 50 XLM**, and check for **High risk**, score **55**, and the Soroban source. Cancel to reject the simulated signing request. The extension uses a read-only simulation. No wallet keys or signed submissions are required.
+
+The reference contract contains 12 synthetic records. Testkit mode reads the separate 73-entry local table. Neither source predicts real-world fraud. The testnet preset permits historical fixture timestamps only for the reference contract on Stellar testnet. Other contracts use the adapter's seven-day freshness policy. Missing or stale assessments cannot supply a reassuring numeric score.
+
+| Demo action | Scoring off | Testkit fixtures |
+| --- | --- | --- |
+| Clean XLM payment | Unknown | Low, 5 |
+| Payment, 50 XLM | Unknown | High, 55 |
+| Path payment | Elevated | Critical, 92 |
+| SCAM trustline | Elevated | Critical, 97 |
+
+Run the browser checks with Node 24 after building.
+
+```sh
+npx playwright install chromium
+GRYDLOCK_LIVE_TESTNET=1 npm run test:e2e
+```
+
+For headless Linux, set `HEADLESS=1` and `CHROMIUM_PATH` to a full Playwright Chromium executable. The live check sends synthetic targets to Stellar RPC. Keep scoring off for offline use.
 
 The demo transactions are unsigned testnet XDR from
 [`grydlock-testkit`](https://github.com/Gryd-lock/grydlock-testkit). All of their addresses are
@@ -48,10 +65,10 @@ synthetic.
 | Four-tier warning with Cancel / Proceed and confirmation gates      | ✅ Works               | Plus an **Unknown** state when no score exists                                                                                                                                                                 |
 | Score source: Off (default)                                         | ✅ Works               | Shows the review only. No network requests                                                                                                                                                                     |
 | Score source: Testkit fixtures                                      | ✅ Works, testnet only | Synthetic scores from `grydlock-testkit`. Refused for mainnet and any non-testnet passphrase                                                                                                                   |
-| Score source: Soroban oracle                                        | 🧪 Experimental        | Real RPC transport through [`grydlock-oracle-adapter`](https://github.com/Gryd-lock/grydlock-oracle-adapter)'s `SorobanOracle`. **No oracle contract is deployed**, so lookups report "assessment unavailable" |
+| Score source: Soroban oracle | Testnet | Reads the reference contract using the adapter v2 transport. |
 | Protection-status toolbar popup                                     | ✅ Works               | Per-tab handshake health. It cannot prove listener ordering against other extensions                                                                                                                           |
 | Decision history (local only)                                       | ⚠️ Partial             | Records only decisions on scored destinations, so with scoring off nothing is recorded                                                                                                                         |
-| Asset-level checks (scam trustlines, asset issuers)                 | ❌ Not built           | `changeTrust` to a scam asset is flagged only for incomplete coverage                                                                                                                                          |
+| Asset identity | Partial | Checks issued XLM look-alikes and mainnet USDC identity against [the published issuer](https://centre.io/.well-known/stellar.toml). Scores issued trustlines by code and issuer. |
 | xBull / Lobstr                                                      | ❌ Not built           |                                                                                                                                                                                                                |
 | Firefox                                                             | ❌ Not built           | Feasibility in [spike 0117](docs/spikes/0117-cross-browser-extension-compatibility.md)                                                                                                                         |
 | Localisation                                                        | ❌ Not built           | English only                                                                                                                                                                                                   |
@@ -64,7 +81,7 @@ evaluation plan) and the [threat model](docs/threat-model.md).
 
 This runs entirely in the user's browser. It hooks supported wallet signing flows, builds a
 versioned local review of the complete pending transaction, obtains optional risk evidence only
-for typed account targets, and renders a four-tier warning. A bounded review lets the user decide;
+for typed account and trustline targets, and renders a four-tier warning. A bounded review lets the user decide;
 malformed or over-limit XDR is cancelled rather than forwarded without an honest review. The toolbar
 first reports whether the current tab has recently completed the extension's non-financial health
 check; it never calls a site or wallet flow protected merely because the extension is installed.
@@ -89,7 +106,7 @@ Decode the transaction XDR → build a complete local review
 Classify each operation as understood, partial, or opaque
         │
         ▼
-Request optional 0–100 risk evidence for typed account targets
+Request optional 0–100 risk evidence for typed account and trustline targets
 (only if a score source is configured — default is off)
         │
         ▼
@@ -175,7 +192,7 @@ rendered in a `role="alert"` list. Keyboard behaviour is described under
 - **Manifest V3** — Chrome / Brave / Edge extension format
 
 The risk score itself comes through [`grydlock-oracle-adapter`](https://github.com/Gryd-lock/grydlock-oracle-adapter)
-(`RiskOracle`, `StubOracle`, `SorobanOracle`, cache, timeout and circuit-breaker middleware). This
+for Soroban lookups. Offline scores come from the pinned testkit package. This
 repo holds no scoring logic. The package is installed from a commit-pinned GitHub tarball and built
 in place by `scripts/build-oracle-adapter.mjs` (postinstall), because the upstream repo does not
 publish built output yet.
@@ -239,7 +256,7 @@ operation is classified as **understood**, **partial**, or **opaque**. Partial a
 operations are always shown as incomplete review coverage; they are never presented as a
 low-risk assessment.
 
-Only Stellar account targets are eligible for the current destination scorer. Contract IDs,
+The scorer receives account targets and issued trustline identities (code and issuer). Contract IDs,
 claimable-balance IDs, and liquidity-pool IDs remain typed local review data and are never
 misrepresented as account addresses. Static review does not simulate a transaction or claim to
 know ledger-dependent outcomes.
@@ -273,7 +290,7 @@ src/background/background.ts      (service worker)
         │      retains the exact network-bound digest, ordered operations, static facts,
         │      typed targets, coverage, and semantic findings
         │
-        ├─▶ typed account targets looked up via src/adapter/oracleAdapter.ts, using the source
+        ├─▶ typed account and trustline targets looked up via src/adapter/oracleAdapter.ts, using the source
         │      chosen in settings (off by default; fixtures refused off testnet)
         │
         └─▶ shared review policy aggregates semantic findings, incomplete coverage, and evidence
@@ -320,7 +337,7 @@ src/background/background.ts      (service worker)
   are rendered as incomplete coverage and can never be presented as an unqualified low-risk review.
   Static review never claims ledger-dependent effects.
 - **Typed targets**: account, contract, claimable-balance, and liquidity-pool identifiers retain the
-  exact network passphrase. Only account targets are sent to the destination score source.
+  exact network passphrase. Only accounts and issued trustline identities are sent to the destination score source.
   In particular, a claimable-balance ID is local review data, never an account-oracle query.
 - **Tests**: `src/decode/transactionReview.test.ts`, `src/decode/sorobanSemantics.test.ts`, and
   `src/intercept/resolveOutcome.test.ts` cover review construction, bounded Soroban analysis,
@@ -401,8 +418,9 @@ contracts, interception semantics, or security boundaries should follow the ligh
 - [x] Remove the placeholder hash score. Scoring is off by default and the UI shows Unknown, never an invented score.
 - [x] Score-source setting: Off / Testkit fixtures (testnet only) / Soroban (experimental).
 - [x] End-to-end test: built extension + local dApp + testkit testnet XDR.
-- [ ] A deployed Soroban risk-oracle contract to point the Soroban source at (tracked in `grydlock-oracle-adapter`).
-- [ ] Asset-level checks (scam trustlines).
+- [x] Live testnet simulation against the synthetic reference registry.
+- [x] Issued trustline scoring and local issuer checks.
+- [ ] Validate source provenance, expiry and corrections for independently reported threats.
 - [ ] xBull and Lobstr adapters.
 - [ ] Firefox support.
 - [ ] Localisation.
