@@ -361,6 +361,68 @@ describe('background message listener', () => {
     expect(wrongWindowRead).toHaveBeenCalledWith({ type: 'REVIEW_DATA', requestId })
   })
 
+  it('includes normalized punycode origin in GET_REVIEW without path or query', async () => {
+    const listener = await importBackgroundWithFakeReview({ ...FAKE_REVIEW, severity: 'info', findings: [] })
+    const sendResponse = vi.fn()
+    listener(
+      SIGN_REQUEST_MESSAGE,
+      {
+        tab: { id: 9, url: 'https://app.bücher.example:8443/sign?secret=1' },
+        frameId: 0,
+        url: 'https://app.bücher.example:8443/sign?secret=1',
+      },
+      sendResponse,
+    )
+    await flushPromises()
+    await flushPromises()
+    const requestId = sendResponse.mock.calls[0][0].requestId
+
+    const getReview = vi.fn()
+    listener({ type: 'GET_REVIEW', protocolVersion: 1, requestId }, popupSender(100), getReview)
+    await flushPromises()
+    expect(getReview).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'REVIEW_DATA',
+        requestId,
+        origin: 'https://app.xn--bcher-kva.example:8443',
+        review: expect.objectContaining({ severity: 'info', findings: [] }),
+      }),
+    )
+  })
+
+  it.each([
+    ['http://stellar-airdrop.example/claim', 'http://stellar-airdrop.example', 'warning', true],
+    ['http://127.0.0.1:5174/demo', 'http://127.0.0.1:5174', 'info', false],
+  ])(
+    'applies insecure-origin warning policy for %s',
+    async (senderUrl, expectedOrigin, expectedSeverity, expectsWarning) => {
+      const listener = await importBackgroundWithFakeReview({
+        ...FAKE_REVIEW,
+        severity: 'info',
+        findings: [],
+      })
+      const sendResponse = vi.fn()
+      listener(
+        SIGN_REQUEST_MESSAGE,
+        { tab: { id: 9, url: senderUrl }, frameId: 0, url: senderUrl },
+        sendResponse,
+      )
+      await flushPromises()
+      await flushPromises()
+      const requestId = sendResponse.mock.calls[0][0].requestId
+
+      const getReview = vi.fn()
+      listener({ type: 'GET_REVIEW', protocolVersion: 1, requestId }, popupSender(100), getReview)
+      await flushPromises()
+      const response = getReview.mock.calls[0][0]
+      expect(response.origin).toBe(expectedOrigin)
+      expect(response.review.severity).toBe(expectedSeverity)
+      expect(
+        response.review.findings.some((finding: { code: string }) => finding.code === 'insecure-origin'),
+      ).toBe(expectsWarning)
+    },
+  )
+
   it('closing the review popup (windows.onRemoved) settles the request as cancelled', async () => {
     const listener = await importBackgroundWithFakeReview()
     const sendResponse = vi.fn()

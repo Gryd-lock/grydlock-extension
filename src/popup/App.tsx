@@ -139,7 +139,7 @@ function PreviewView({ preview }: { preview: PreviewState }) {
   )
 }
 
-type ReviewLoadState = 'loading' | 'unavailable' | { review: AggregatedReview }
+type ReviewLoadState = 'loading' | 'unavailable' | { review: AggregatedReview; origin?: string }
 
 /**
  * Fails closed when review data cannot be loaded (e.g. a worker restart
@@ -162,9 +162,11 @@ function InterceptView({ params }: { params: URLSearchParams }) {
     let cancelled = false
     chrome.runtime.sendMessage(
       { type: 'GET_REVIEW', protocolVersion: SIGN_PROTOCOL_VERSION, requestId },
-      (response: { review?: AggregatedReview } | undefined) => {
+      (response: { review?: AggregatedReview; origin?: string } | undefined) => {
         if (cancelled) return
-        setReviewState(response?.review ? { review: response.review } : 'unavailable')
+        setReviewState(
+          response?.review ? { review: response.review, origin: response.origin } : 'unavailable',
+        )
       },
     )
     return () => {
@@ -201,12 +203,13 @@ function InterceptView({ params }: { params: URLSearchParams }) {
     )
   }
 
-  const { review } = reviewState
+  const { review, origin } = reviewState
 
   return (
     <TierWarning
       tier={tierInfoFor(displayTier(review))}
       review={review}
+      origin={origin}
       onCancel={() => respond('cancel')}
       onProceed={() => respond('proceed')}
     />

@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import type { CSSProperties, KeyboardEvent, ReactNode } from 'react'
 import type { TierInfo } from '../lib/tiers'
 import type { AggregatedReview, OracleSourceKind, TargetEvidence } from '../review/model'
+import { parseOriginParts } from '../review/origin'
 
 interface DestinationRow {
   destination: string
@@ -19,6 +20,7 @@ interface TierWarningProps {
   onProceed: () => void
   devControl?: ReactNode
   review?: AggregatedReview
+  origin?: string
 }
 
 const SOURCE_LABELS: Record<OracleSourceKind, string> = {
@@ -67,6 +69,7 @@ export default function TierWarning({
   onProceed,
   devControl,
   review,
+  origin,
 }: TierWarningProps) {
   const dialogRef = useRef<HTMLDivElement>(null)
   const cancelRef = useRef<HTMLButtonElement>(null)
@@ -74,6 +77,8 @@ export default function TierWarning({
   const criticalConfirmId = useId()
   const [highConfirmed, setHighConfirmed] = useState(false)
   const [criticalConfirmation, setCriticalConfirmation] = useState('')
+  const originParts = parseOriginParts(origin)
+  const showOrigin = Boolean(review || origin !== undefined)
   const requiresHighConfirmation = tier.tier === 'high'
   const requiresCriticalConfirmation = tier.tier === 'critical'
   const criticalPhrase = tier.label.toUpperCase()
@@ -142,6 +147,36 @@ export default function TierWarning({
         } as CSSProperties
       }
     >
+      {showOrigin && (
+        <div
+          className={`request-origin${originParts?.isInsecure ? ' request-origin-insecure' : ''}`}
+          aria-label="Requesting site origin"
+        >
+          <span className="request-origin-label">Requested by</span>{' '}
+          {originParts ? (
+            <span className="request-origin-value">
+              <span className="request-origin-muted">
+                {originParts.scheme}
+                {originParts.prefix}
+              </span>
+              <strong className="request-origin-domain">{originParts.registrable}</strong>
+              {originParts.port && (
+                <span className="request-origin-muted">{originParts.port}</span>
+              )}
+              {originParts.isPunycode && (
+                <span className="request-origin-badge">IDN (punycode)</span>
+              )}
+              {originParts.isInsecure && (
+                <span className="request-origin-badge request-origin-warning">
+                  Insecure connection
+                </span>
+              )}
+            </span>
+          ) : (
+            <span className="request-origin-value request-origin-muted">Unknown origin</span>
+          )}
+        </div>
+      )}
       <h1 id="tier-warning-title" aria-live="assertive">
         <span className="tier-icon" aria-hidden="true">
           {tier.icon}

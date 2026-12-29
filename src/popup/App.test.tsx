@@ -140,13 +140,16 @@ describe('App in intercept mode', () => {
     }
   }
 
-  function mockReviewResponse(review: ReturnType<typeof reviewFixture> | undefined) {
+  function mockReviewResponse(
+    review: ReturnType<typeof reviewFixture> | undefined,
+    origin?: string,
+  ) {
     vi.mocked(chrome.runtime.sendMessage).mockImplementation((message, callback) => {
       if (
         (message as { type?: string }).type === 'GET_REVIEW' &&
         typeof callback === 'function'
       ) {
-        callback({ review })
+        callback({ review, origin })
       }
     })
   }
@@ -163,7 +166,7 @@ describe('App in intercept mode', () => {
   })
 
   it('requests the review with the versioned protocol and the opaque requestId only — nothing else from the URL', async () => {
-    mockReviewResponse(reviewFixture('info'))
+    mockReviewResponse(reviewFixture('info'), 'https://dapp.example')
     window.history.pushState(null, '', '?mode=intercept&requestId=req-review')
 
     render(<App />)
@@ -173,16 +176,22 @@ describe('App in intercept mode', () => {
       { type: 'GET_REVIEW', protocolVersion: 1, requestId: 'req-review' },
       expect.any(Function),
     )
+    expect(screen.getByLabelText('Requesting site origin')).toHaveTextContent(
+      'https://dapp.example',
+    )
   })
 
   it('loads and renders worker-resident review data without placing it in the URL', async () => {
-    mockReviewResponse(reviewFixture('high'))
+    mockReviewResponse(reviewFixture('high'), 'https://app.stellar.example')
     window.history.pushState(null, '', '?mode=intercept&requestId=req-review')
 
     const { container } = render(<App />)
 
     expect(await screen.findByText('Custom network')).toBeInTheDocument()
     expect(screen.getByRole('alert')).toHaveTextContent(/account authority change/i)
+    expect(screen.getByLabelText('Requesting site origin')).toHaveTextContent(
+      'https://app.stellar.example',
+    )
     expect(window.location.search).not.toContain('digest')
 
     // a11y check
