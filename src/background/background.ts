@@ -450,11 +450,13 @@ function clearBadgeIfIdle() {
 /** The oracle source in effect for one request, after network policy. */
 async function oracleSourceFor(
   networkPassphrase: string | undefined,
-): Promise<{ source: OracleSourceConfig; refusal?: OracleSourceRefusal }> {
+): Promise<{ source: OracleSourceConfig | {kind:'directory'}; refusal?: OracleSourceRefusal }> {
   const { settings, refusal } = effectiveOracleSettings(await loadOracleSettings(), networkPassphrase)
   switch (settings.source) {
     case 'off':
       return { source: { kind: 'off' }, refusal }
+    case 'directory':
+      return { source: { kind:'directory' } }
     case 'testkit-fixtures':
       return { source: { kind: 'testkit-fixtures' } }
     case 'soroban':
@@ -566,7 +568,7 @@ function handleSignRequest(
 
       transitionPendingRequest(requestId, 'validating')
       const { source: oracleSource, refusal } = await oracleSourceFor(message.networkPassphrase)
-      const oracle = createRiskOracle(oracleSource)
+      const oracle = oracleSource.kind === 'directory' ? null : createRiskOracle(oracleSource)
       const review = await buildAggregatedReview(
         message.xdr,
         {

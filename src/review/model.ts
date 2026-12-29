@@ -79,7 +79,7 @@ export interface TransactionReview {
 export type EvidenceStatus = 'available' | 'unscored' | 'unavailable' | 'not-configured'
 
 /** Settings-level identity of the score source; never a user-facing score. */
-export type OracleSourceKind = 'off' | 'testkit-fixtures' | 'soroban'
+export type OracleSourceKind = 'directory' | 'off' | 'testkit-fixtures' | 'soroban'
 
 export interface TargetEvidence {
   target: ReviewTarget

@@ -34,6 +34,8 @@ test('transaction review remains keyboard-accessible at 200% zoom', async ({ pag
   await expect(page.locator('.operations details li').filter({ hasText: /^Signer:/ })).toBeVisible()
   await page.getByRole('button', { name: 'Cancel' }).focus()
   await page.keyboard.press('Tab')
+  await expect(page.getByText('Why this tier?')).toBeFocused()
+  await page.keyboard.press('Tab')
   await expect(firstOperation).toBeFocused()
   await page.keyboard.press('Tab')
   await expect(page.getByText(/#2 soroban invocation/i)).toBeFocused()

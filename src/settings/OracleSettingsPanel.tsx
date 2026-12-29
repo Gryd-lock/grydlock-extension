@@ -61,8 +61,7 @@ export default function OracleSettingsPanel() {
     <section aria-labelledby={headingId} className="oracle-settings">
       <h2 id={headingId}>Destination risk score source</h2>
       <p className="privacy-note">
-        The transaction review always runs locally. A score source only adds a 0–100 destination
-        score. With &ldquo;Off&rdquo;, destinations are shown as unscored, never as low risk.
+        The transaction review always runs locally. Optional sources add risk tags or scores. With &ldquo;Off&rdquo;, destinations are shown as unscored, never as low risk.
       </p>
       <form onSubmit={onSave} aria-busy={!loaded}>
         <fieldset disabled={!loaded}>
@@ -77,6 +76,16 @@ export default function OracleSettingsPanel() {
             />{' '}
             Off (default)
           </label>
+          <label>
+            <input type="radio" name="oracle-source" value="directory"
+              checked={source === 'directory'} onChange={() => setSource('directory')} />{' '}
+            StellarExpert directory (mainnet only)
+          </label>
+          {source === 'directory' && <p className="privacy-note">
+            Saving enables a live lookup of up to 20 destination, contract and issuer addresses per review.
+            StellarExpert can link these addresses to your IP. Unlisted addresses remain unknown.
+            No amount, memo or signed transaction is sent.
+          </p>}
           <label>
             <input
               type="radio"

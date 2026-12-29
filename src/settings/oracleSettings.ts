@@ -6,6 +6,7 @@ import { isValidStrKey } from 'grydlock-oracle-adapter'
  */
 export type OracleSettings =
   | { source: 'off' }
+  | { source: 'directory' }
   | { source: 'testkit-fixtures' }
   | { source: 'soroban'; contractId: string; rpcUrl: string }
 
@@ -52,6 +53,7 @@ export function validateOracleSettings(
 export function parseOracleSettings(raw: unknown): OracleSettings {
   if (typeof raw !== 'object' || raw === null) return DEFAULT_ORACLE_SETTINGS
   const value = raw as Record<string, unknown>
+  if (value.source === 'directory') return { source: 'directory' }
   if (value.source === 'testkit-fixtures') return { source: 'testkit-fixtures' }
   if (
     value.source === 'soroban' &&
@@ -98,6 +100,7 @@ export function effectiveOracleSettings(
   settings: OracleSettings,
   networkPassphrase: string | undefined,
 ): { settings: OracleSettings; refusal?: OracleSourceRefusal } {
+  if (settings.source === 'directory' && networkPassphrase !== MAINNET_PASSPHRASE) return {settings:DEFAULT_ORACLE_SETTINGS}
   if (settings.source === 'testkit-fixtures' && networkPassphrase !== TESTNET_PASSPHRASE) {
     return { settings: DEFAULT_ORACLE_SETTINGS, refusal: 'fixtures-require-testnet' }
   }

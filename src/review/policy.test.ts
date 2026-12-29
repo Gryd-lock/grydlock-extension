@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { Networks } from '@stellar/stellar-sdk'
 import { buildAggregatedReview } from '../intercept/resolveOutcome'
 import { createRiskOracle, lookupScore } from '../adapter/oracleAdapter'
-import { displayTier } from './policy'
+import { displayTier, explainTier } from './policy'
 
 const require = createRequire(import.meta.url)
 const fixture = (name: string) =>
@@ -36,6 +36,7 @@ describe('testkit fixture scoring', () => {
     const review = await buildAggregatedReview(PAYMENT_XDR, deps, Networks.TESTNET)
     expect(review!.evidence[0]).toMatchObject({ status: 'available', score: 55 })
     expect(displayTier(review!)).toBe('high')
+    expect(explainTier(review!)).toEqual(['High destination risk signal'])
   })
 
   it('scores the testkit path payment destination as Critical', async () => {
@@ -49,7 +50,7 @@ describe('displayTier', () => {
   const target = { type: 'account' as const, value: 'G', networkPassphrase: Networks.TESTNET }
 
   it('is Low only when every scoreable destination has a score', () => {
-    expect(displayTier({ severity: 'info', evidence: [] })).toBe('low')
+    expect(displayTier({ severity: 'info', evidence: [] })).toBe('unscored')
     expect(displayTier({ severity: 'info', evidence: [{ target, status: 'available', score: 3 }] })).toBe('low')
     expect(displayTier({ severity: 'info', evidence: [{ target, status: 'unscored' }] })).toBe('unscored')
   })

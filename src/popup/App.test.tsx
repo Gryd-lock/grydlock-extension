@@ -168,7 +168,7 @@ describe('App in intercept mode', () => {
 
     render(<App />)
 
-    await screen.findByText(/low risk/i)
+    await screen.findByText(/unknown risk/i)
     expect(chrome.runtime.sendMessage).toHaveBeenCalledWith(
       { type: 'GET_REVIEW', protocolVersion: 1, requestId: 'req-review' },
       expect.any(Function),
@@ -265,6 +265,7 @@ describe('App in intercept mode', () => {
     window.history.pushState(null, '', '?mode=intercept&requestId=req-off')
     render(<App />)
     expect(await screen.findByText(/unknown risk/i)).toBeInTheDocument()
+    expect(screen.getByText('Why this tier?')).toBeInTheDocument()
     expect(screen.queryByText(/low risk/i)).not.toBeInTheDocument()
     expect(screen.queryByText(/^Score:/)).not.toBeInTheDocument()
     expect(screen.getByLabelText('Destination assessment')).toHaveTextContent(

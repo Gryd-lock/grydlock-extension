@@ -1,6 +1,12 @@
+import { resolve } from 'node:path'
 import { defineConfig, devices } from '@playwright/test'
 
-const localChromeConfig = process.env.CI
+// Match the Linux baseline fonts without changing the user's system settings.
+if (process.platform === 'linux') {
+  process.env.FONTCONFIG_FILE = resolve('tests/visual/fonts.conf')
+}
+
+const localChromeConfig = process.env.CI || process.platform === 'linux'
   ? {}
   : {
       channel: 'chrome' as const,

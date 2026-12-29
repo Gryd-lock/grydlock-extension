@@ -29,11 +29,19 @@ npm run demo              # local test dApp on http://127.0.0.1:5174
    rejection to the page. **Proceed** forwards the request to the wallet. The demo page simulates
    the wallet reply unless you untick that option.
 
+### Mainnet risk tags
+
+Select **StellarExpert directory** in Options and Save to enable live checks. The extension sends up to 20 distinct destination, contract and issuer addresses per review to the [StellarExpert directory](https://stellar.expert/directory). The provider can link those addresses to your IP. This is optional and disabled by default. See [privacy details](PRIVACY.md).
+
+A malicious tag triggers Critical. An unsafe tag triggers High. These are third-party classifications, not probabilities or proof of wrongdoing. A missing tag leaves the risk unknown unless a local finding raises it. A failed request raises a warning. The directory is independent of Soroban and does not write to the blockchain. Use the directory's reporting process to dispute an entry. The extension checks again on the next request.
+
+To test without a wallet, set `GRYDLOCK_FLAGGED_ACCOUNT` to a current public malicious-tagged G address and run `npm run test:e2e -- -g "mainnet directory"`. The test creates an unsigned envelope, checks the warning and cancels. Never use a funded account for this check.
+
 ### Check the live integration
 
 In Options select **Soroban oracle**, click **Use Stellar testnet demo**, then **Save**. Return to the local demo, send **Payment, 50 XLM**, and check for **High risk**, score **55**, and the Soroban source. Cancel to reject the simulated signing request. The extension uses a read-only simulation. No wallet keys or signed submissions are required.
 
-The reference contract contains 12 synthetic records. Testkit mode reads the separate 73-entry local table. Neither source predicts real-world fraud. The testnet preset permits historical fixture timestamps only for the reference contract on Stellar testnet. Other contracts use the adapter's seven-day freshness policy. Missing or stale assessments cannot supply a reassuring numeric score.
+The reference contract contains 73 synthetic records. Testkit mode reads the separate 73-entry local table. Neither source predicts real-world fraud. The testnet preset permits historical fixture timestamps only for the reference contract on Stellar testnet. Other contracts use the adapter's seven-day freshness policy. Missing or stale assessments cannot supply a reassuring numeric score.
 
 | Demo action | Scoring off | Testkit fixtures |
 | --- | --- | --- |
@@ -65,6 +73,7 @@ synthetic.
 | Four-tier warning with Cancel / Proceed and confirmation gates      | ✅ Works               | Plus an **Unknown** state when no score exists                                                                                                                                                                 |
 | Score source: Off (default)                                         | ✅ Works               | Shows the review only. No network requests                                                                                                                                                                     |
 | Score source: Testkit fixtures                                      | ✅ Works, testnet only | Synthetic scores from `grydlock-testkit`. Refused for mainnet and any non-testnet passphrase                                                                                                                   |
+| StellarExpert | Opt-in | Reads public mainnet tags with one bounded request. |
 | Score source: Soroban oracle | Testnet | Reads the reference contract using the adapter v2 transport. |
 | Protection-status toolbar popup                                     | ✅ Works               | Per-tab handshake health. It cannot prove listener ordering against other extensions                                                                                                                           |
 | Decision history (local only)                                       | ⚠️ Partial             | Records only decisions on scored destinations, so with scoring off nothing is recorded                                                                                                                         |
@@ -256,7 +265,7 @@ operation is classified as **understood**, **partial**, or **opaque**. Partial a
 operations are always shown as incomplete review coverage; they are never presented as a
 low-risk assessment.
 
-The scorer receives account targets and issued trustline identities (code and issuer). Contract IDs,
+The Soroban scorer receives account targets and issued trustline identities (code and issuer). Contract IDs,
 claimable-balance IDs, and liquidity-pool IDs remain typed local review data and are never
 misrepresented as account addresses. Static review does not simulate a transaction or claim to
 know ledger-dependent outcomes.
@@ -337,7 +346,7 @@ src/background/background.ts      (service worker)
   are rendered as incomplete coverage and can never be presented as an unqualified low-risk review.
   Static review never claims ledger-dependent effects.
 - **Typed targets**: account, contract, claimable-balance, and liquidity-pool identifiers retain the
-  exact network passphrase. Only accounts and issued trustline identities are sent to the destination score source.
+  exact network passphrase. Soroban receives accounts and issued trustline identities. Directory mode also checks contract IDs.
   In particular, a claimable-balance ID is local review data, never an account-oracle query.
 - **Tests**: `src/decode/transactionReview.test.ts`, `src/decode/sorobanSemantics.test.ts`, and
   `src/intercept/resolveOutcome.test.ts` cover review construction, bounded Soroban analysis,
@@ -448,3 +457,20 @@ require the existing CI `verify` job. Repository or organization Actions setting
 the workflow token to approve pull requests. If those settings are absent, maintainers should merge
 Dependabot PRs manually after `npm run lint`, `npm run typecheck`, `npm test`, and `npm run build`
 pass.
+
+### Using the score adapter
+
+```ts
+import { GRYDLOCK_TESTNET } from 'grydlock-oracle-adapter'
+import { createRiskOracle, lookupScore } from './src/adapter/oracleAdapter'
+
+const client = createRiskOracle({ kind: 'soroban', ...GRYDLOCK_TESTNET })!
+const result = await lookupScore(client, 'GD7XPB2A7CG5Z4ICV24B3LXCRHAEJRFEK4OEW3ZIOQAPJOHAXBB7QHGE')
+if (result.status === 'available') console.log(result.score)
+else if (result.status === 'unscored') console.log('No entry for this target')
+else console.log('The source could not be verified')
+```
+
+Zero is a valid score. Neither absence nor a failed request can supply a default value. The adapter enforces request deadlines and a circuit breaker limits repeated failures. Live reads bypass the old numeric cache to preserve ledger freshness checks.
+
+Linux visual regression tests use Playwright Chromium and a process-local Fontconfig profile. Install DejaVu Sans and Liberation Sans, then run `npx playwright install chromium` and `npm run test:visual`. The profile affects only the test process. Snapshot files are unchanged.

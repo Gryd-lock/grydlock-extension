@@ -23,7 +23,7 @@
   },
   "dependencies": {
     "@stellar/stellar-sdk": "16.0.1",
-    "grydlock-oracle-adapter": "https://codeload.github.com/Gryd-lock/grydlock-oracle-adapter/tar.gz/128e83d4dbf1fe6d8463e7b6a031c08b2cb14a35",
+    "grydlock-oracle-adapter": "https://codeload.github.com/Gryd-lock/grydlock-oracle-adapter/tar.gz/c233e768feb5082cc70d4c52248f3f8bffcd2db6",
     "grydlock-testkit": "https://codeload.github.com/Gryd-lock/grydlock-testkit/tar.gz/40bc1d636fe6fd8c2c07b477738327fa83371766",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"

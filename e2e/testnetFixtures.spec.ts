@@ -201,3 +201,37 @@ for (const [fixture, fixtures, tier] of [
     await expect(outcome).resolves.toMatchObject({ outcome: 'rejected' })
   })
 }
+
+test('mainnet directory warns for a public tagged account without signing', async () => {
+  test.skip(
+    !process.env.GRYDLOCK_FLAGGED_ACCOUNT,
+    'Requires a current StellarExpert malicious-tagged public key',
+  )
+  const { Account, TransactionBuilder, Operation, Asset } = await import('@stellar/stellar-sdk')
+  const tx = new TransactionBuilder(
+    new Account('GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF', '0'),
+    { networkPassphrase: MAINNET, fee: '100' },
+  )
+    .addOperation(
+      Operation.payment({
+        destination: process.env.GRYDLOCK_FLAGGED_ACCOUNT!,
+        asset: Asset.native(),
+        amount: '0.0000001',
+      }),
+    )
+    .setTimeout(30)
+    .build()
+  await dapp.route('**/fixtures/payment.xdr', (route) => route.fulfill({ body: tx.toXDR() }))
+  await chooseScoreSource(/StellarExpert directory/i)
+  const { popup, outcome } = send('payment', MAINNET)
+  const review = await popup
+  await expect(review.getByRole('heading', { name: 'Critical risk' })).toBeVisible({
+    timeout: 10000,
+  })
+  await expect(review.getByRole('alert')).toContainText('StellarExpert tag: malicious')
+  await review.getByText('Why this tier?').click()
+  if (process.env.DIRECTORY_SCREENSHOT)
+    await review.screenshot({ path: process.env.DIRECTORY_SCREENSHOT, fullPage: true })
+  await clickAndClose(review, review.getByRole('button', { name: 'Cancel' }))
+  await expect(outcome).resolves.toMatchObject({ outcome: 'rejected' })
+})

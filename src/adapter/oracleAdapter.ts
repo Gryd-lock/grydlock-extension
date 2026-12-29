@@ -1,7 +1,7 @@
 import scores from 'grydlock-testkit/scores.json'
 import { CircuitBreakerOracle, OracleError, type RiskOracle } from 'grydlock-oracle-adapter'
 import { ORACLE_BREAKER_COOLDOWN_MS, ORACLE_BREAKER_FAILURE_THRESHOLD } from './config'
-import { reviewOracle } from './sorobanRpcTransport'
+import { reviewOracle } from './reviewOracle'
 
 /**
  * Which score source the extension consults for destination risk. `off` is

@@ -1,3 +1,4 @@
+import { explainTier } from '../review/policy'
 import { useEffect, useId, useRef, useState } from 'react'
 import type { CSSProperties, KeyboardEvent, ReactNode } from 'react'
 import type { TierInfo } from '../lib/tiers'
@@ -21,12 +22,14 @@ interface TierWarningProps {
 }
 
 const SOURCE_LABELS: Record<OracleSourceKind, string> = {
+  directory: 'StellarExpert',
   off: 'scoring off',
   'testkit-fixtures': 'testkit fixtures',
   soroban: 'Soroban oracle',
 }
 
 function evidenceText(item: TargetEvidence, source: OracleSourceKind | undefined): string {
+  if (source === 'directory') return 'No numeric score. See directory findings above.'
   const via = source ? SOURCE_LABELS[source] : 'oracle'
   switch (item.status) {
     case 'available':
@@ -147,6 +150,10 @@ export default function TierWarning({
       </h1>
       {review && (
         <section className="review-summary" aria-label="Transaction review summary">
+          <details><summary>Why this tier?</summary>
+            <p>Policy v{review.review.policyVersion} uses the strongest finding. Missing assessments leave risk unknown.</p>
+            <ul>{explainTier(review).map(reason => <li key={reason}>{reason}</li>)}</ul>
+          </details>
           {review.oracleSource === 'soroban' && review.review.networkPassphrase === 'Test SDF Network ; September 2015' && (
             <p role="note">Testnet only. The reference contract uses fixed synthetic scores, not real fraud intelligence.</p>
           )}

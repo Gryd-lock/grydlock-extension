@@ -198,8 +198,23 @@ function reviewOperation(
       operation.findings.push({ code: 'authority-change', severity: 'high', operationIndex: index, title: 'Account authority change', detail: 'Signer, threshold, flag, or account-option changes can alter future authorization.' }); break
     }
     case 'changeTrust': {
-      operation.summary = 'Change trustline'
+      const removal = /^0(?:\.0+)?$/.test(raw.limit ?? '')
+      operation.summary = removal ? 'Remove trustline' : 'Change trustline'
       const identity = assetFromUnknown(raw.line)
+      if (removal) {
+        const incoming = transaction.operations.some(other => {
+          if (other.type === 'payment') return other.destination === operation.source && assetLabel(other.asset) === identity
+          if (other.type === 'pathPaymentStrictSend' || other.type === 'pathPaymentStrictReceive') {
+            return other.destination === operation.source && assetLabel(other.destAsset) === identity
+          }
+          return false
+        })
+        operation.findings.push({
+          code: 'trustline-removal', severity: incoming ? 'high' : 'warning', operationIndex:index,
+          title:'Trustline removal', detail:'The balance must be zero to remove this trustline. ' +
+            (incoming ? 'This transaction also sends the same asset to the affected account. Check operation order and possible failure.' : 'You cannot receive this asset again until the trustline is restored.'),
+        })
+      }
       operation.facts.push(fact('Asset or pool', identity), fact('Limit', raw.limit))
       if ('isNative' in raw.line && !raw.line.isNative()) {
         operation.targets.push({type:'asset',value:identity})

@@ -1,3 +1,4 @@
+import { checkDirectory } from '../adapter/directory'
 import type { Decision, Outcome } from './protocol'
 import type { DecodedBatch, DecodedDestination } from '../decode/decodeTransaction'
 import { extractTransactionReview, scoreableTargets } from '../decode/transactionReview'
@@ -86,7 +87,8 @@ export async function buildAggregatedReview(
     scoreableTargets(review).map((target) => evidenceFor(target, deps)),
   )
 
-  const aggregated = aggregateReview(review, evidence)
+  const directory = deps.oracleSource === 'directory' ? await checkDirectory(review) : []
+  const aggregated = aggregateReview(directory.length ? {...review, findings:[...review.findings,...directory]} : review, evidence)
   if (deps.oracleRefusal === 'fixtures-require-testnet') {
     aggregated.findings.push({
       code: 'oracle-fixtures-refused',

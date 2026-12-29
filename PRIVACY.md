@@ -7,8 +7,7 @@ Gryd Lock is built on a foundation of user trust. This document outlines how dat
 **All transaction inspection, parsing, and analysis are performed entirely locally on your device.**
 
 Destination scoring is **off by default**, and in that mode nothing leaves your device. The
-"Testkit fixtures" source is also fully local. Only the opt-in, experimental "Soroban oracle"
-source makes network requests (see section 2). No diagnostics or health data ever leaves your
+"Testkit fixtures" source is also fully local. The opt-in StellarExpert and Soroban sources make network requests (see section 2). No diagnostics or health data ever leaves your
 device.
 
 ---
@@ -28,7 +27,7 @@ The following information is processed locally on your machine:
 
 ---
 
-## 2. Data Transmitted (only with the Soroban oracle source)
+## 2. Optional network requests
 
 You choose the score source on the extension's options page:
 
@@ -36,7 +35,10 @@ You choose the score source on the extension's options page:
 | ------------------------------- | ----------------------------------------------------------- |
 | Off (default)                   | None                                                        |
 | Testkit fixtures (testnet only) | None. Scores come from a bundled copy of `grydlock-testkit` |
+| StellarExpert directory | Mainnet account, contract and issuer lookups |
 | Soroban oracle (experimental)   | Read-only RPC calls to the URL you enter                    |
+
+**StellarExpert directory.** On mainnet the extension sends up to 20 distinct account, issuer or contract identifiers together in one HTTPS GET request to api.stellar.expert. The provider sees your IP and may log the URL, linking these targets together. Muxed destinations are reduced to their base accounts. No lookup runs for a batch exceeding 20 identifiers. Requests omit credentials and referrers. No raw XDR, amount or memo is included. Tags are used for this review only. Select Off and save to stop future checks.
 
 With the Soroban source selected, each signing request triggers, per scored account or issued trustline,
 network identification (cached) and `simulateTransaction` calls to the RPC URL you configured. The

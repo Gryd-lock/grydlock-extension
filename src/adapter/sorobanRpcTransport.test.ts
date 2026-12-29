@@ -7,7 +7,7 @@ import {
   UnrecognizedDestinationError,
   WrongNetworkError,
 } from 'grydlock-oracle-adapter'
-import { reviewOracle } from './sorobanRpcTransport'
+import { reviewOracle } from './reviewOracle'
 
 const CONTRACT = 'CAEQSCIJBEEQSCIJBEEQSCIJBEEQSCIJBEEQSCIJBEEQSCIJBEEQTD2L'
 const DEST = 'GCRNKXJJLZNDLK2EWPX25JISTORCXCF2HYUXMYKF7XWKHMEOHCXVGP4J'

@@ -301,3 +301,15 @@ describe('offline asset identity checks', () => {
     if (mismatch) expect(aggregateReview(review, []).severity).toBe('high')
   })
 })
+
+it('distinguishes removal from a limit change and checks the receiving account', () => {
+  const asset = new Asset('USD', ISSUER)
+  const remove = Operation.changeTrust({ asset, limit:'0' })
+  const parse = (...ops:TestOperation[])=>extractTransactionReview(xdr(ops),Networks.TESTNET)!
+  expect(parse(remove).operations[0].summary).toBe('Remove trustline')
+  expect(parse(remove).findings).toContainEqual(expect.objectContaining({code:'trustline-removal',severity:'warning'}))
+  expect(parse(Operation.changeTrust({asset,limit:'1'})).operations[0].summary).toBe('Change trustline')
+  const payment = (destination:string)=>Operation.payment({source:DESTINATION,destination,asset,amount:'1'})
+  expect(parse(remove,payment(SOURCE)).findings).toContainEqual(expect.objectContaining({code:'trustline-removal',severity:'high'}))
+  expect(parse(remove,payment(ISSUER)).findings).toContainEqual(expect.objectContaining({code:'trustline-removal',severity:'warning'}))
+})
